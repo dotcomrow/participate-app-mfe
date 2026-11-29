@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { JsonObject } from "@dotcomrow/shell-contract";
-import type { ParticipateApi, CommunityCategory, CommunityTopic } from "./api";
+import type { ParticipateApi, CommunityCategory, CommunityTopic, CommunityTopicDetail } from "./api";
 import type { ParticipateConfig } from "./config";
 
 export type ParticipateAppProps = {
@@ -126,11 +126,20 @@ function ParticipationForm({ config, api, onNotify }: Pick<ParticipateAppProps, 
   </form>;
 }
 
-function CommunityExperience({ config, api, authenticated, onRequestSignIn }: ParticipateAppProps) {
+function formattedDate(value: string): string {
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.valueOf()) ? "Recently" : parsed.toLocaleDateString();
+}
+
+function CommunityExperience({ config, api, authenticated, onRequestSignIn, onNotify }: ParticipateAppProps) {
   const [categories, setCategories] = useState<CommunityCategory[]>([]);
   const [topics, setTopics] = useState<CommunityTopic[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [selectedTopic, setSelectedTopic] = useState<CommunityTopicDetail | null>(null);
+  const [composing, setComposing] = useState(false);
+  const [refreshToken, setRefreshToken] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -147,7 +156,64 @@ function CommunityExperience({ config, api, authenticated, onRequestSignIn }: Pa
       .catch((cause: unknown) => current && setError(cause instanceof Error ? cause.message : "Community is unavailable."))
       .finally(() => current && setLoading(false));
     return () => { current = false; };
-  }, [api, authenticated, selectedCategory]);
+  }, [api, authenticated, selectedCategory, refreshToken]);
+
+  async function openTopic(topicId: string) {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await api.getCommunityTopic(topicId);
+      setSelectedTopic(result.topic);
+      setComposing(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The discussion could not be opened.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function createTopic(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    setSubmitting(true);
+    setError("");
+    try {
+      const result = await api.createCommunityTopic({
+        categoryId: requiredText(form, "categoryId"),
+        title: requiredText(form, "title"),
+        body: requiredText(form, "body"),
+      });
+      formElement.reset();
+      onNotify(config.successHeading);
+      setRefreshToken((value) => value + 1);
+      await openTopic(result.topic.id);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The discussion could not be created.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function createReply(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedTopic) return;
+    const formElement = event.currentTarget;
+    const body = requiredText(new FormData(formElement), "body");
+    setSubmitting(true);
+    setError("");
+    try {
+      const result = await api.replyToCommunityTopic(selectedTopic.id, body);
+      formElement.reset();
+      setSelectedTopic((topic) => topic ? { ...topic, replyCount: topic.replyCount + 1, posts: [...topic.posts, result.post] } : topic);
+      setRefreshToken((value) => value + 1);
+      onNotify("Reply posted");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The reply could not be posted.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   if (!authenticated) {
     return <section className="sign-in-card">
@@ -158,21 +224,62 @@ function CommunityExperience({ config, api, authenticated, onRequestSignIn }: Pa
     </section>;
   }
 
+  if (composing) {
+    return <section className="community" aria-busy={submitting}>
+      <div className="community-heading">
+        <div><p className="section-label">New discussion</p><h2>Start a discussion</h2></div>
+        <button className="secondary compact" type="button" onClick={() => { setComposing(false); setError(""); }}>Cancel</button>
+      </div>
+      <form className="community-form" onSubmit={createTopic}>
+        <label>Category<select name="categoryId" required defaultValue={selectedCategory}>
+          <option value="" disabled>Select a category</option>
+          {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+        </select></label>
+        <label>Title<input name="title" required minLength={5} maxLength={160} /></label>
+        <label>Discussion<textarea name="body" required minLength={20} maxLength={20000} rows={9} /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="submit-row"><button type="submit" disabled={submitting}>{submitting ? "Publishing…" : "Publish discussion"}</button><p>{config.privacyNotice}</p></div>
+      </form>
+    </section>;
+  }
+
+  if (selectedTopic) {
+    return <section className="community topic-detail" aria-busy={loading || submitting}>
+      <div className="community-heading">
+        <div><p className="section-label">Discussion</p><h2>{selectedTopic.title}</h2></div>
+        <button className="secondary compact" type="button" onClick={() => { setSelectedTopic(null); setError(""); }}>Back to discussions</button>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="post-list">
+        {selectedTopic.posts.map((post, index) => <article className="community-post" key={post.id}>
+          <header><strong>{post.authorName}</strong><span>{index === 0 ? "Started" : "Replied"} {formattedDate(post.createdAt)}</span></header>
+          <div className="post-body" dangerouslySetInnerHTML={{ __html: post.bodyHtml }} />
+        </article>)}
+      </div>
+      <form className="reply-form" onSubmit={createReply}>
+        <label>Add a reply<textarea name="body" required minLength={2} maxLength={20000} rows={6} /></label>
+        <div className="submit-row"><button type="submit" disabled={submitting}>{submitting ? "Posting…" : "Post reply"}</button><p>Your reply will appear under your Suncoast identity.</p></div>
+      </form>
+    </section>;
+  }
+
   return <section className="community" aria-busy={loading}>
     <div className="community-toolbar">
       <label>Browse by category<select value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)}>
         <option value="">All discussions</option>
         {categories.map((category) => <option key={category.id} value={category.id}>{category.name} ({category.topicCount})</option>)}
       </select></label>
-      <button type="button" disabled title="Available after the reviewed Discourse adapter is enabled.">{config.submitLabel}</button>
+      <button type="button" onClick={() => { setComposing(true); setError(""); }}>{config.submitLabel}</button>
     </div>
     {error && <p className="error" role="alert">{error}</p>}
     {!error && loading && <p className="loading">Loading community discussions…</p>}
     {!error && !loading && topics.length === 0 && <div className="empty"><h2>No discussions yet</h2><p>Start the first conversation in this category.</p></div>}
     <div className="topic-list">
       {topics.map((topic) => <article key={topic.id} className="topic-card">
-        <div><h2>{topic.title}</h2><p>{topic.excerpt}</p></div>
-        <dl><div><dt>Replies</dt><dd>{topic.replyCount}</dd></div><div><dt>Updated</dt><dd>{new Date(topic.updatedAt).toLocaleDateString()}</dd></div></dl>
+        <button type="button" className="topic-link" onClick={() => void openTopic(topic.id)}>
+          <div><h2>{topic.title}</h2><p>{topic.excerpt}</p></div>
+          <dl><div><dt>Replies</dt><dd>{topic.replyCount}</dd></div><div><dt>Updated</dt><dd>{formattedDate(topic.updatedAt)}</dd></div></dl>
+        </button>
       </article>)}
     </div>
   </section>;

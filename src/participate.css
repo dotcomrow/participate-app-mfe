@@ -187,6 +187,12 @@ button.secondary {
   color: var(--participate-text);
 }
 
+button.compact {
+  min-height: 2.35rem;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.875rem;
+}
+
 .submit-row {
   display: flex;
   align-items: center;
@@ -274,13 +280,30 @@ button.secondary {
 }
 
 .topic-card {
-  display: flex;
-  justify-content: space-between;
-  gap: 1.25rem;
   border: 1px solid var(--participate-border);
   border-radius: 0.75rem;
   background: var(--participate-surface);
+  overflow: hidden;
+}
+
+.topic-link {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--participate-text);
   padding: 1.1rem 1.25rem;
+  text-align: left;
+}
+
+.topic-link:hover {
+  filter: none;
+  background: var(--participate-elevated);
 }
 
 .topic-card h2,
@@ -320,6 +343,90 @@ button.secondary {
   color: var(--participate-muted);
 }
 
+.community-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--participate-border);
+  padding-bottom: 1.25rem;
+}
+
+.community-heading h2,
+.community-heading p {
+  margin: 0;
+}
+
+.community-heading h2 {
+  margin-top: 0.3rem;
+  font-size: clamp(1.5rem, 3vw, 2.15rem);
+  letter-spacing: -0.025em;
+}
+
+.section-label {
+  color: var(--participate-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.community-form,
+.reply-form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.post-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.community-post {
+  border: 1px solid var(--participate-border);
+  border-radius: 0.75rem;
+  background: var(--participate-surface);
+  overflow: hidden;
+}
+
+.community-post header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--participate-border);
+  background: var(--participate-elevated);
+  padding: 0.8rem 1rem;
+}
+
+.community-post header span {
+  color: var(--participate-muted);
+  font-size: 0.8rem;
+}
+
+.post-body {
+  padding: 1rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.post-body > :first-child {
+  margin-top: 0;
+}
+
+.post-body > :last-child {
+  margin-bottom: 0;
+}
+
+.post-body a {
+  color: var(--participate-accent);
+}
+
+.reply-form {
+  border-top: 1px solid var(--participate-border);
+  padding-top: 1.5rem;
+}
+
 @media (max-width: 640px) {
   .participate-shell {
     padding-top: 3rem;
@@ -334,7 +441,8 @@ button.secondary {
   }
 
   .community-toolbar,
-  .topic-card {
+  .community-heading,
+  .topic-link {
     align-items: stretch;
     flex-direction: column;
   }

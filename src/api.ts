@@ -4,6 +4,8 @@ import type { ExperienceKind } from "./config";
 export type SubmissionResult = { submissionId: string; status: "accepted" };
 export type CommunityCategory = { id: string; name: string; description: string | null; topicCount: number };
 export type CommunityTopic = { id: string; title: string; excerpt: string; categoryId: string; replyCount: number; updatedAt: string };
+export type CommunityPost = { id: string; authorName: string; bodyHtml: string; createdAt: string; updatedAt: string | null };
+export type CommunityTopicDetail = CommunityTopic & { posts: CommunityPost[] };
 
 export class ParticipateApiError extends Error {
   constructor(message: string, readonly code: string, readonly retryable: boolean) {
@@ -57,6 +59,18 @@ export function createParticipateApiClient(runtime: ShellRuntimeV1) {
     listCommunityCategories: () => request<{ categories: CommunityCategory[] }>("community", "listCommunityCategories"),
     listCommunityTopics: (categoryId?: string) => request<{ topics: CommunityTopic[] }>("community", "listCommunityTopics", {
       query: categoryId ? { categoryId } : {},
+    }),
+    getCommunityTopic: (topicId: string) => request<{ topic: CommunityTopicDetail }>("community", "getCommunityTopic", {
+      path: { topicId },
+    }),
+    createCommunityTopic: (input: { categoryId: string; title: string; body: string }) => request<{ topic: CommunityTopic }>("community", "createCommunityTopic", {
+      headers: { "Idempotency-Key": idempotencyKey() },
+      body: input,
+    }),
+    replyToCommunityTopic: (topicId: string, body: string) => request<{ post: CommunityPost }>("community", "replyToCommunityTopic", {
+      path: { topicId },
+      headers: { "Idempotency-Key": idempotencyKey() },
+      body: { body },
     }),
   };
 }
