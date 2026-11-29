@@ -1,4 +1,4 @@
-name: Publish Preview
+name: Publish Production Registry
 
 on:
   workflow_dispatch:
@@ -70,15 +70,15 @@ jobs:
             directus/cms-module.seed.json
             scripts/notify-catalog-service.mjs
 
-  publish-preview-registry:
+  publish-production-registry:
     needs: build-package
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: read
     env:
       MODULE_REGISTRY_SERVICE_URL: ${{ vars.MODULE_REGISTRY_SERVICE_URL || secrets.MODULE_REGISTRY_SERVICE_URL }}
-      MODULE_REGISTRY_SERVICE_URL_PREVIEW: ${{ vars.MODULE_REGISTRY_SERVICE_URL_PREVIEW || secrets.MODULE_REGISTRY_SERVICE_URL_PREVIEW }}
+      MODULE_REGISTRY_SERVICE_URL_PROD: ${{ vars.MODULE_REGISTRY_SERVICE_URL_PROD || secrets.MODULE_REGISTRY_SERVICE_URL_PROD }}
       MODULE_REGISTRY_SERVICE_PUBLISH_PATH: ${{ vars.MODULE_REGISTRY_SERVICE_PUBLISH_PATH || '/v1/modules/publish' }}
       MODULE_REGISTRY_SERVICE_GOOGLE_SERVICE_ACCOUNT_EMAIL: ${{ secrets.MODULE_REGISTRY_SERVICE_GOOGLE_SERVICE_ACCOUNT_EMAIL }}
       MODULE_REGISTRY_SERVICE_GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.MODULE_REGISTRY_SERVICE_GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY }}
@@ -107,9 +107,10 @@ jobs:
           test -f dist/module.publish.json
           test -f scripts/notify-catalog-service.mjs
 
-      - name: Publish to preview registry
+      - name: Publish preview channel to production registry
         env:
           MODULE_CHANNEL: preview
+          MODULE_REGISTRY_TARGET: production
           MODULE_PUBLISH_BUNDLE_PATH: dist/mfe-participate.js
           MODULE_PUBLISH_MANIFEST_PATH: dist/module.publish.json
         run: node scripts/notify-catalog-service.mjs

@@ -81,8 +81,8 @@ async function postWithRetry(url, body, headers, retries = 4) {
 
 async function main() {
   const registryServiceBaseUrl = ensureRequired(
-    process.env.MODULE_REGISTRY_SERVICE_URL_PREVIEW || process.env.MODULE_REGISTRY_SERVICE_URL,
-    "MODULE_REGISTRY_SERVICE_URL_PREVIEW (or MODULE_REGISTRY_SERVICE_URL)",
+    process.env.MODULE_REGISTRY_SERVICE_URL_PROD || process.env.MODULE_REGISTRY_SERVICE_URL,
+    "MODULE_REGISTRY_SERVICE_URL_PROD (or MODULE_REGISTRY_SERVICE_URL)",
   );
   const serviceAccountEmail = ensureRequired(
     process.env.MODULE_REGISTRY_SERVICE_GOOGLE_SERVICE_ACCOUNT_EMAIL,
