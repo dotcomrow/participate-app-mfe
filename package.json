@@ -1,0 +1,32 @@
+{
+  "name": "@suncoast/participate-app-mfe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Contract-native participation and community MFE configured by Directus.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "@dotcomrow/shell-contract": "0.9.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "scripts": {
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "test": "esbuild tests/config.test.ts --bundle --platform=node --format=esm --outfile=/tmp/participate-config.test.mjs && node --test tests/*.test.mjs /tmp/participate-config.test.mjs",
+    "validate:contract": "node scripts/validate-contract.mjs",
+    "build:bundle": "node scripts/build.mjs",
+    "build:definition": "node scripts/build-definition.mjs",
+    "build": "npm run clean && npm run typecheck && npm test && npm run validate:contract && npm run build:bundle && npm run build:definition",
+    "dev": "node scripts/dev.mjs",
+    "publish:registry": "node scripts/publish-registry.mjs",
+    "notify:catalog": "node scripts/notify-catalog-service.mjs"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "dotenv": "^16.6.1",
+    "esbuild": "^0.28.1",
+    "typescript": "^5.9.2"
+  }
+}

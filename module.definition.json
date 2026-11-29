@@ -1,0 +1,64 @@
+{
+  "contract_version": "1.7.0",
+  "module_key": "mfe-participate",
+  "provider": "mfe",
+  "component_type": "mfe.participate",
+  "module_version": "0.1.0",
+  "kind": "mfe",
+  "display_name": "Suncoast Participate",
+  "name": "Suncoast Participate",
+  "description": "Reusable participation and community capability block configured by Directus.",
+  "targets": ["web"],
+  "execution": {
+    "mode": "inline",
+    "preload": "visible",
+    "entry": { "web_package": "dist/mfe-participate.js", "export_name": "contractModuleDefinition" }
+  },
+  "default_props": {
+    "experience": "waitlist",
+    "heading": "Join the waitlist",
+    "description": "Tell us where to send updates as new Suncoast services become available.",
+    "submitLabel": "Join the waitlist",
+    "successHeading": "You're on the list",
+    "successMessage": "We'll keep you informed as availability expands."
+  },
+  "io": {
+    "slots_in": ["main"],
+    "slots_out": [],
+    "props_schema": {
+      "type": "object",
+      "title": "Participation Module Props",
+      "description": "Directus-managed content and experience selection. This module does not create or map pages.",
+      "additionalProperties": false,
+      "required": ["experience"],
+      "properties": {
+        "experience": {
+          "type": "string",
+          "title": "Experience",
+          "enum": ["waitlist", "subscribe", "feedback", "contact", "community"],
+          "default": "waitlist"
+        },
+        "heading": { "type": "string", "title": "Heading", "maxLength": 120 },
+        "description": { "type": "string", "title": "Description", "maxLength": 600 },
+        "submitLabel": { "type": "string", "title": "Submit button label", "maxLength": 60 },
+        "successHeading": { "type": "string", "title": "Success heading", "maxLength": 120 },
+        "successMessage": { "type": "string", "title": "Success message", "maxLength": 600 },
+        "privacyNotice": { "type": "string", "title": "Privacy notice", "maxLength": 600 },
+        "feedbackCategories": {
+          "type": "array",
+          "title": "Feedback categories",
+          "items": { "type": "string", "maxLength": 60 },
+          "maxItems": 12,
+          "default": ["Suggestion", "Problem", "Question", "Other"]
+        }
+      }
+    },
+    "events_out": [],
+    "commands_in": []
+  },
+  "compatibility": {
+    "min_host_contract_version": "1.7.0",
+    "max_host_contract_version_exclusive": "2.0.0",
+    "contract_package": "@dotcomrow/shell-contract"
+  }
+}

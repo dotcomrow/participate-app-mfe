@@ -1,0 +1,115 @@
+name: Publish Preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: "Build mode"
+        required: false
+        default: "production"
+        type: choice
+        options:
+          - production
+          - local
+
+jobs:
+  build-package:
+    runs-on: ubuntu-latest
+    outputs:
+      module_version: ${{ steps.meta.outputs.module_version }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Setup Node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
+        with:
+          node-version: "20"
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: "@dotcomrow"
+
+      - name: Install
+        run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+
+      - name: Resolve version
+        id: meta
+        shell: bash
+        run: echo "module_version=sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          MFE_BUILD_MODE: ${{ inputs.build_mode || 'production' }}
+          MFE_BUILD_VERSION: ${{ steps.meta.outputs.module_version }}
+          MFE_MODULE_VERSION: ${{ steps.meta.outputs.module_version }}
+          MODULE_VERSION: ${{ steps.meta.outputs.module_version }}
+        run: npm run build
+
+      - name: Prepare publish manifest
+        env:
+          MODULE_VERSION: ${{ steps.meta.outputs.module_version }}
+          MFE_RELEASE_TAG: ${{ github.ref_name }}
+          MFE_RELEASE_SHA: ${{ github.sha }}
+        run: npm run publish:registry
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: mfe-participate-dist
+          if-no-files-found: error
+          path: |
+            dist/mfe-participate.js
+            dist/module.definition.json
+            dist/module.contract.json
+            dist/module.publish.json
+            directus/cms-module.seed.json
+            scripts/notify-catalog-service.mjs
+
+  publish-preview-registry:
+    needs: build-package
+    runs-on: self-hosted
+    permissions:
+      contents: read
+      packages: read
+    env:
+      MODULE_REGISTRY_SERVICE_URL: ${{ vars.MODULE_REGISTRY_SERVICE_URL || secrets.MODULE_REGISTRY_SERVICE_URL }}
+      MODULE_REGISTRY_SERVICE_URL_PREVIEW: ${{ vars.MODULE_REGISTRY_SERVICE_URL_PREVIEW || secrets.MODULE_REGISTRY_SERVICE_URL_PREVIEW }}
+      MODULE_REGISTRY_SERVICE_PUBLISH_PATH: ${{ vars.MODULE_REGISTRY_SERVICE_PUBLISH_PATH || '/v1/modules/publish' }}
+      MODULE_REGISTRY_SERVICE_GOOGLE_SERVICE_ACCOUNT_EMAIL: ${{ secrets.MODULE_REGISTRY_SERVICE_GOOGLE_SERVICE_ACCOUNT_EMAIL }}
+      MODULE_REGISTRY_SERVICE_GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.MODULE_REGISTRY_SERVICE_GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY }}
+      MODULE_REGISTRY_SERVICE_GOOGLE_TOKEN_AUDIENCE: ${{ secrets.MODULE_REGISTRY_SERVICE_GOOGLE_TOKEN_AUDIENCE }}
+      MODULE_VERSION: ${{ needs.build-package.outputs.module_version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Setup Node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
+        with:
+          node-version: "20"
+
+      - name: Download build artifact
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: mfe-participate-dist
+          path: .
+
+      - name: Validate publish inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f dist/mfe-participate.js
+          test -f dist/module.publish.json
+          test -f scripts/notify-catalog-service.mjs
+
+      - name: Publish to preview registry
+        env:
+          MODULE_CHANNEL: preview
+          MODULE_PUBLISH_BUNDLE_PATH: dist/mfe-participate.js
+          MODULE_PUBLISH_MANIFEST_PATH: dist/module.publish.json
+        run: node scripts/notify-catalog-service.mjs

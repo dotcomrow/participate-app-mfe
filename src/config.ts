@@ -1,0 +1,84 @@
+import type { JsonObject, JsonValue } from "@dotcomrow/shell-contract";
+
+export const experienceKinds = ["waitlist", "subscribe", "feedback", "contact", "community"] as const;
+export type ExperienceKind = (typeof experienceKinds)[number];
+
+export type ParticipateConfig = {
+  experience: ExperienceKind;
+  heading: string;
+  description: string;
+  submitLabel: string;
+  successHeading: string;
+  successMessage: string;
+  privacyNotice: string;
+  feedbackCategories: string[];
+};
+
+const defaults: Record<ExperienceKind, Omit<ParticipateConfig, "experience" | "feedbackCategories">> = {
+  waitlist: {
+    heading: "Join the waitlist",
+    description: "Tell us where to send updates as new Suncoast services become available.",
+    submitLabel: "Join the waitlist",
+    successHeading: "You're on the list",
+    successMessage: "We'll keep you informed as availability expands.",
+    privacyNotice: "We'll use your information only for this request and the communication choices you make.",
+  },
+  subscribe: {
+    heading: "Subscribe for updates",
+    description: "Choose the updates you'd like to receive.",
+    submitLabel: "Save subscriptions",
+    successHeading: "Subscription saved",
+    successMessage: "Your communication choices have been recorded.",
+    privacyNotice: "You can change your communication choices at any time.",
+  },
+  feedback: {
+    heading: "Send feedback",
+    description: "Share an idea, report a problem, or tell us what would make the platform more useful.",
+    submitLabel: "Send feedback",
+    successHeading: "Feedback received",
+    successMessage: "Thank you for helping us improve Suncoast Systems.",
+    privacyNotice: "Please do not include passwords, credentials, or other secrets.",
+  },
+  contact: {
+    heading: "Contact",
+    description: "Send a message to the Suncoast Systems team.",
+    submitLabel: "Send message",
+    successHeading: "Message sent",
+    successMessage: "Your message has been received and will be reviewed.",
+    privacyNotice: "Please do not include passwords, credentials, or other secrets.",
+  },
+  community: {
+    heading: "Community",
+    description: "Join authenticated conversations with the Suncoast Systems community.",
+    submitLabel: "Start a discussion",
+    successHeading: "Discussion created",
+    successMessage: "Your discussion is now available to the community.",
+    privacyNotice: "Community participation uses your Suncoast identity. Google is the sign-in provider.",
+  },
+};
+
+function text(value: JsonValue | undefined, fallback: string, maxLength: number): string {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, maxLength) : fallback;
+}
+
+export function parseParticipateConfig(props: JsonObject): ParticipateConfig {
+  const experience = typeof props.experience === "string" && experienceKinds.includes(props.experience as ExperienceKind)
+    ? props.experience as ExperienceKind
+    : "waitlist";
+  const fallback = defaults[experience];
+  const rawCategories = Array.isArray(props.feedbackCategories) ? props.feedbackCategories : [];
+  const feedbackCategories = rawCategories
+    .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
+    .slice(0, 12)
+    .map((value) => value.trim().slice(0, 60));
+  return {
+    experience,
+    heading: text(props.heading, fallback.heading, 120),
+    description: text(props.description, fallback.description, 600),
+    submitLabel: text(props.submitLabel, fallback.submitLabel, 60),
+    successHeading: text(props.successHeading, fallback.successHeading, 120),
+    successMessage: text(props.successMessage, fallback.successMessage, 600),
+    privacyNotice: text(props.privacyNotice, fallback.privacyNotice, 600),
+    feedbackCategories: feedbackCategories.length > 0 ? feedbackCategories : ["Suggestion", "Problem", "Question", "Other"],
+  };
+}

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotcomrow/cloudflare-shell-template-app/shell-contract-v0.9.0/packages/shell-contract/schemas/module-manifest.schema.json",
+  "kind": "suncoast.module",
+  "manifestVersion": "1.0",
+  "contract": {
+    "name": "@dotcomrow/shell-contract",
+    "supported": { "minimum": "1.7.0", "maximumExclusive": "2.0.0" }
+  },
+  "identity": {
+    "moduleKey": "mfe-participate",
+    "displayName": "Suncoast Participate",
+    "description": "Reusable participation forms and authenticated community experience configured by Directus.",
+    "version": "0.1.0",
+    "buildId": "resolved-at-build",
+    "provider": "mfe"
+  },
+  "execution": {
+    "mode": "inline",
+    "entry": "./mfe-participate.js",
+    "exportName": "contractModuleDefinition",
+    "preload": "visible"
+  },
+  "capabilities": [
+    { "name": "auth", "level": "optional", "reason": "Anonymous participation experiences remain available while Community requires shell-owned identity." },
+    { "name": "navigation", "level": "required", "reason": "Participates in shell navigation without owning page routes." },
+    { "name": "device", "level": "optional", "reason": "Adapts the experience to the current PWA device and color scheme." },
+    { "name": "toasts", "level": "optional", "reason": "Presents submission feedback through the shell-owned toast host." },
+    {
+      "name": "graphql",
+      "level": "required",
+      "reason": "Calls participation and community services through the shell-owned platform GraphQL connection.",
+      "configuration": {
+        "targets": ["platform-graphql"],
+        "credentialOwner": "shell",
+        "platformGraphqlHasuraExchange": true
+      }
+    },
+    { "name": "telemetry", "level": "optional", "reason": "Records module lifecycle and interaction diagnostics through the shell." }
+  ],
+  "io": {
+    "propsSchema": { "uri": "./module.definition.json#/io/props_schema" },
+    "eventsOut": [],
+    "commandsIn": []
+  },
+  "offline": {
+    "availableOffline": false,
+    "fallback": "unavailable",
+    "cache": {
+      "classification": "public",
+      "strategy": "network-first",
+      "maxAgeSeconds": 0,
+      "maxEntries": 1,
+      "varyBy": ["app", "tenant", "user"],
+      "purgeOnSignOut": true
+    },
+    "mutations": {
+      "allowed": false,
+      "safety": "write",
+      "conflictPolicy": "reject",
+      "requiresForeground": true,
+      "requiresConfirmation": false
+    }
+  },
+  "security": {
+    "trust": "first-party",
+    "requiredRoles": [],
+    "handlesSensitiveData": true
+  },
+  "lifecycle": {
+    "supportsUpdate": true,
+    "supportsSuspend": true,
+    "supportsHydration": false,
+    "unmountTimeoutMs": 5000
+  },
+  "observability": { "namespace": "mfe.participate", "exposesHealth": true },
+  "metadata": {
+    "bundleGlobal": "ParticipateAppMfeBundle",
+    "propsDefinition": "module.definition.json",
+    "migrationMode": "contract-only",
+    "preferredIntegration": "contractModuleDefinition",
+    "ownsPages": false
+  }
+}
