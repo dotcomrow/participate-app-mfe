@@ -72,7 +72,7 @@ jobs:
 
   publish-preview-registry:
     needs: build-package
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     permissions:
       contents: read
       packages: read
