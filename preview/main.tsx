@@ -12,10 +12,17 @@ const sampleTopics = [
   { id: "2", title: "Welcome to the Suncoast community", excerpt: "Introductions, community expectations, and where to begin.", categoryId: "general", replyCount: 4, updatedAt: "2026-11-27T13:20:00Z" },
 ];
 
+const samplePosts = [
+  { id: "11", authorName: "Suncoast member", bodyHtml: "<p>Share the workflows that would save you the most time.</p>", createdAt: "2026-11-28T16:00:00Z", updatedAt: null },
+];
+
 const api = {
   async submit(_kind: Exclude<ExperienceKind, "community">, _payload: JsonObject) { await new Promise((resolve) => setTimeout(resolve, 500)); return { submissionId: "preview", status: "accepted" as const }; },
   async listCommunityCategories() { return { categories: [{ id: "general", name: "General", description: null, topicCount: 1 }, { id: "ideas", name: "Ideas", description: null, topicCount: 1 }] }; },
   async listCommunityTopics(categoryId?: string) { return { topics: categoryId ? sampleTopics.filter((topic) => topic.categoryId === categoryId) : sampleTopics }; },
+  async getCommunityTopic(topicId: string) { const topic = sampleTopics.find((item) => item.id === topicId) ?? sampleTopics[0]; return { topic: { ...topic, posts: samplePosts } }; },
+  async createCommunityTopic(input: { categoryId: string; title: string; body: string }) { return { topic: { id: "3", title: input.title, excerpt: input.body, categoryId: input.categoryId, replyCount: 0, updatedAt: new Date().toISOString() } }; },
+  async replyToCommunityTopic(_topicId: string, body: string) { return { post: { id: String(Date.now()), authorName: "Suncoast member", bodyHtml: `<p>${body}</p>`, createdAt: new Date().toISOString(), updatedAt: null } }; },
 };
 
 function Preview() {
