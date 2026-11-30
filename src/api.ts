@@ -31,13 +31,13 @@ export function createParticipateApiClient(runtime: ShellRuntimeV1) {
   const request = async <T>(service: "participation" | "community", operationId: string, input: JsonObject = {}): Promise<T> => {
     const fieldName = `gravitee_${service}_service_${operationId.toLowerCase()}`;
     const graphqlOperationName = operationName(operationId);
-    const scopedInput: JsonObject = service === "community" ? {
+    const scopedInput: JsonObject = {
       ...input,
       headers: {
         ...(asRecord(input.headers) as JsonObject),
         "X-Suncoast-Release-Channel": runtime.app.releaseChannel,
       },
-    } : input;
+    };
     const result = await runtime.services.graphql.execute<JsonObject>({
       target: "platform-graphql",
       transport: "websocket",

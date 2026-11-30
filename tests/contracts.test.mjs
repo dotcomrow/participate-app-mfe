@@ -20,6 +20,7 @@ test("the browser uses shell-owned identity and GraphQL only", async () => {
   assert.match(source, /target:\s*"platform-graphql"/);
   assert.match(source, /transport:\s*"websocket"/);
   assert.match(source, /"X-Suncoast-Release-Channel": runtime\.app\.releaseChannel/);
+  assert.doesNotMatch(source, /service\s*===\s*"community"/);
   assert.doesNotMatch(source, /\bfetch\s*\(/);
   assert.doesNotMatch(source, /new\s+WebSocket/);
 });
