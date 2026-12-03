@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseParticipateConfig } from "../src/config";
+import { parseInitialEnrollment, parseParticipateConfig } from "../src/config";
 
 test("defaults to the waitlist experience", () => {
   const config = parseParticipateConfig({});
@@ -32,4 +32,26 @@ test("accepts Directus content without accepting arbitrary properties", () => {
 
 test("falls back from an unsupported experience", () => {
   assert.equal(parseParticipateConfig({ experience: "admin" }).experience, "waitlist");
+});
+
+test("accepts a bounded server-resolved enrollment state", () => {
+  const enrollment = parseInitialEnrollment({
+    available: true,
+    permission: "granted",
+    email: " PERSON@EXAMPLE.COM ",
+    emailValidationStatus: "validated",
+    routineNotificationsEnabled: true,
+  });
+  assert.deepEqual(enrollment, {
+    available: true,
+    permission: "granted",
+    email: "PERSON@EXAMPLE.COM",
+    emailValidationStatus: "validated",
+    routineNotificationsEnabled: true,
+  });
+});
+
+test("rejects malformed server enrollment state", () => {
+  assert.equal(parseInitialEnrollment({ available: "yes", permission: "granted" }), null);
+  assert.equal(parseInitialEnrollment({ available: true, permission: "prompt" }), null);
 });

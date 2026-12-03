@@ -53,6 +53,20 @@
         "successHeading": { "type": "string", "title": "Success heading", "maxLength": 120 },
         "successMessage": { "type": "string", "title": "Success message", "maxLength": 600 },
         "privacyNotice": { "type": "string", "title": "Privacy notice", "maxLength": 600 },
+        "initialEnrollment": {
+          "type": ["object", "null"],
+          "title": "Server-resolved enrollment state",
+          "additionalProperties": false,
+          "required": ["available", "permission"],
+          "properties": {
+            "available": { "type": "boolean" },
+            "permission": { "type": "string", "enum": ["default", "denied", "granted", "unsupported"] },
+            "email": { "type": "string", "maxLength": 254 },
+            "emailValidationId": { "type": "string", "maxLength": 128 },
+            "emailValidationStatus": { "type": "string", "enum": ["pending", "validated", "failed", "expired"] },
+            "routineNotificationsEnabled": { "type": "boolean" }
+          }
+        },
         "feedbackCategories": {
           "type": "array",
           "title": "Feedback categories",
