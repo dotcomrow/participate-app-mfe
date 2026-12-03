@@ -6,6 +6,22 @@ import { parseParticipateConfig } from "./config";
 import { MODULE_KEY, MODULE_VERSION } from "./constants";
 import { contractModuleManifest } from "./manifest";
 import { mountParticipateApp, type MountOptions, type ParticipateHandle } from "./mount";
+import type { ParticipationNotificationContext, ParticipationNotifications } from "./participate-app";
+
+type ExtendedNotificationService = ShellRuntimeV1["services"]["notifications"] & {
+  enroll(input: { email: string }): Promise<ContractResult<ParticipationNotificationContext>>;
+  setRoutineNotificationsEnabled(enabled: boolean): Promise<ContractResult<ParticipationNotificationContext>>;
+  getContext(): Promise<ContractResult<ParticipationNotificationContext>>;
+  subscribe(listener: (context: ParticipationNotificationContext) => void): () => void;
+};
+
+async function notificationValue(
+  operation: Promise<ContractResult<ParticipationNotificationContext>>,
+): Promise<ParticipationNotificationContext> {
+  const result = await operation;
+  if (!result.ok) throw new Error(result.error.message);
+  return result.value;
+}
 
 function hasCapability(runtime: ShellRuntimeV1, name: string): boolean {
   return runtime.capabilities.some((capability) => capability.name === name && capability.available !== false);
@@ -38,10 +54,21 @@ export function createContractModuleDefinition(): ModuleDefinitionV1 {
       let unsubscribeAuth: (() => void) | null = null;
       let abortListener: (() => void) | null = null;
       const api = createParticipateApiClient(runtime);
+      const notificationService = runtime.services.notifications as ExtendedNotificationService;
+      const notifications: ParticipationNotifications | null = hasCapability(runtime, "notifications") ? {
+        getContext: () => notificationValue(notificationService.getContext()),
+        refresh: () => notificationValue(notificationService.ensureRegistered()),
+        enroll: (email) => notificationValue(notificationService.enroll({ email })),
+        setRoutineNotificationsEnabled: (enabled) => notificationValue(
+          notificationService.setRoutineNotificationsEnabled(enabled),
+        ),
+        subscribe: (listener) => notificationService.subscribe(listener),
+      } : null;
 
       const options = (): MountOptions => ({
         config: parseParticipateConfig(currentProps),
         api,
+        notifications,
         authenticated: hasCapability(runtime, "auth") && runtime.services.auth.getSnapshot().status === "authenticated",
         async onRequestSignIn() {
           const result = await runtime.services.auth.requestSignIn({ prompt: "login" });

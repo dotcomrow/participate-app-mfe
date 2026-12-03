@@ -35,7 +35,7 @@ function Preview() {
       <div className="preview-pages">{(["waitlist", "subscribe", "feedback", "contact", "community"] as ExperienceKind[]).map((item) => <button key={item} className={item === experience ? "active" : ""} onClick={() => setExperience(item)}>{item}</button>)}</div>
       <label className="preview-identity"><input type="checkbox" checked={authenticated} onChange={(event) => setAuthenticated(event.target.checked)} /> Signed in</label>
     </nav>
-    <ParticipateApp config={config} api={api} authenticated={authenticated} onRequestSignIn={async () => setAuthenticated(true)} onNotify={() => undefined} />
+    <ParticipateApp config={config} api={api} notifications={null} authenticated={authenticated} onRequestSignIn={async () => setAuthenticated(true)} onNotify={() => undefined} />
   </>;
 }
 

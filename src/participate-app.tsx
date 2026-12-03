@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { JsonObject } from "@dotcomrow/shell-contract";
 import type { ParticipateApi, CommunityCategory, CommunityTopic, CommunityTopicDetail } from "./api";
 import type { ParticipateConfig } from "./config";
@@ -6,9 +6,27 @@ import type { ParticipateConfig } from "./config";
 export type ParticipateAppProps = {
   config: ParticipateConfig;
   api: ParticipateApi;
+  notifications: ParticipationNotifications | null;
   authenticated: boolean;
   onRequestSignIn(): Promise<void>;
   onNotify(message: string): void;
+};
+
+export type ParticipationNotificationContext = {
+  available: boolean;
+  permission: NotificationPermission | "unsupported";
+  email?: string;
+  emailValidationId?: string;
+  emailValidationStatus?: "pending" | "validated" | "failed" | "expired";
+  routineNotificationsEnabled?: boolean;
+};
+
+export type ParticipationNotifications = {
+  getContext(): Promise<ParticipationNotificationContext>;
+  refresh(): Promise<ParticipationNotificationContext>;
+  enroll(email: string): Promise<ParticipationNotificationContext>;
+  setRoutineNotificationsEnabled(enabled: boolean): Promise<ParticipationNotificationContext>;
+  subscribe(listener: (context: ParticipationNotificationContext) => void): () => void;
 };
 
 function requiredText(form: FormData, name: string): string {
@@ -21,17 +39,42 @@ function optionalText(form: FormData, name: string): string | undefined {
   return value || undefined;
 }
 
-function standardIdentityFields() {
+function standardIdentityFields(defaultEmail = "") {
   return <div className="field-grid">
     <label>First name<input name="firstName" autoComplete="given-name" maxLength={80} /></label>
     <label>Last name<input name="lastName" autoComplete="family-name" maxLength={80} /></label>
-    <label className="span-two">Email address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+    <label className="span-two">Email address<input name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={defaultEmail} /></label>
   </div>;
 }
 
-function ParticipationForm({ config, api, onNotify }: Pick<ParticipateAppProps, "config" | "api" | "onNotify">) {
+function ParticipationForm({ config, api, notifications, onNotify }: Pick<ParticipateAppProps, "config" | "api" | "notifications" | "onNotify">) {
   const [state, setState] = useState<"ready" | "submitting" | "complete">("ready");
   const [error, setError] = useState("");
+  const [enrollment, setEnrollment] = useState<ParticipationNotificationContext | null>(null);
+  const enrollmentExperience = config.experience === "waitlist" || config.experience === "subscribe";
+
+  useEffect(() => {
+    if (!enrollmentExperience || !notifications) return;
+    let current = true;
+    void notifications.refresh()
+      .then((value) => current && setEnrollment(value))
+      .catch(() => undefined);
+    const unsubscribe = notifications.subscribe((value) => current && setEnrollment(value));
+    return () => {
+      current = false;
+      unsubscribe();
+    };
+  }, [enrollmentExperience, notifications]);
+
+  useEffect(() => {
+    if (!enrollmentExperience || !notifications || enrollment?.emailValidationStatus !== "pending") return;
+    const timer = window.setInterval(() => {
+      void notifications.refresh()
+        .then(setEnrollment)
+        .catch(() => undefined);
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [enrollment?.emailValidationStatus, enrollmentExperience, notifications]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,7 +83,8 @@ function ParticipationForm({ config, api, onNotify }: Pick<ParticipateAppProps, 
     const form = new FormData(formElement);
     const firstName = optionalText(form, "firstName");
     const lastName = optionalText(form, "lastName");
-    const payload: JsonObject = { email: requiredText(form, "email") };
+    const email = requiredText(form, "email").toLowerCase();
+    const payload: JsonObject = { email };
     if (firstName) payload.firstName = firstName;
     if (lastName) payload.lastName = lastName;
     if (config.experience === "waitlist") {
@@ -69,14 +113,64 @@ function ParticipationForm({ config, api, onNotify }: Pick<ParticipateAppProps, 
     setState("submitting");
     setError("");
     try {
+      if (enrollmentExperience) {
+        if (!notifications) throw new Error("Browser notification enrollment is unavailable in this shell version.");
+        const nextEnrollment = await notifications.enroll(email);
+        setEnrollment(nextEnrollment);
+        if (!nextEnrollment.emailValidationId) {
+          throw new Error("The confirmation email request did not return a validation reference.");
+        }
+        payload.emailVerificationId = nextEnrollment.emailValidationId;
+      }
       await api.submit(config.experience, payload);
       formElement.reset();
-      setState("complete");
+      setState(enrollmentExperience ? "ready" : "complete");
       onNotify(config.successHeading);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The request could not be submitted.");
       setState("ready");
     }
+  }
+
+  const enrolledEmail = enrollment?.email?.trim().toLowerCase() ?? "";
+  const validationStatus = enrollment?.emailValidationStatus;
+  const registrationActive = validationStatus === "validated" && enrollment?.routineNotificationsEnabled === true;
+  const validationPending = validationStatus === "pending";
+
+  if (enrollmentExperience && registrationActive) {
+    return <section className="success enrollment-state" role="status">
+      <span className="success-mark" aria-hidden="true">✓</span>
+      <h2>You're registered</h2>
+      <p>Waitlist, updates, and routine notifications are active for <strong>{enrolledEmail}</strong>.</p>
+      <button
+        className="secondary"
+        type="button"
+        disabled={state === "submitting"}
+        onClick={() => {
+          if (!notifications) return;
+          setState("submitting");
+          setError("");
+          void notifications.setRoutineNotificationsEnabled(false)
+            .then((value) => {
+              setEnrollment(value);
+              onNotify("Waitlist and routine updates disabled");
+            })
+            .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Unable to unregister."))
+            .finally(() => setState("ready"));
+        }}
+      >{state === "submitting" ? "Updating…" : "Unregister"}</button>
+      {error ? <p className="error" role="alert">{error}</p> : null}
+      <p className="registration-note">High-priority and urgent platform notifications remain available on this browser.</p>
+    </section>;
+  }
+
+  if (enrollmentExperience && validationPending) {
+    return <section className="success enrollment-state enrollment-state--pending" role="status">
+      <span className="identity-mark" aria-hidden="true">@</span>
+      <h2>Confirm your email</h2>
+      <p>A confirmation email was sent to <strong>{enrolledEmail}</strong>.</p>
+      <p>Waitlist, updates, and routine notifications will become active only after you confirm that address.</p>
+    </section>;
   }
 
   if (state === "complete") {
@@ -88,8 +182,35 @@ function ParticipationForm({ config, api, onNotify }: Pick<ParticipateAppProps, 
     </section>;
   }
 
+  if (config.presentation === "inline") {
+    return <form className="inline-enrollment-form" onSubmit={submit}>
+      <label className="visually-hidden" htmlFor="participation-inline-email">{config.emailLabel}</label>
+      <div className="inline-enrollment-row">
+        <input
+          id="participation-inline-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          maxLength={254}
+          defaultValue={enrolledEmail}
+          placeholder={config.emailPlaceholder}
+        />
+        <button type="submit" disabled={state === "submitting"}>{state === "submitting" ? "Sending…" : config.submitLabel}</button>
+      </div>
+      {validationStatus === "failed" || validationStatus === "expired" ? (
+        <p className="error" role="status">The previous email confirmation {validationStatus}. Submit again to send a new confirmation email.</p>
+      ) : null}
+      {error && <p className="error" role="alert">{error}</p>}
+      <p className="inline-enrollment-privacy"><span aria-hidden="true">&#128274;</span>{config.privacyNotice}</p>
+    </form>;
+  }
+
   return <form onSubmit={submit}>
-    {standardIdentityFields()}
+    {standardIdentityFields(enrolledEmail)}
+    {enrollmentExperience && (validationStatus === "failed" || validationStatus === "expired") ? (
+      <p className="error" role="status">The previous email confirmation {validationStatus}. Submit again to send a new confirmation email.</p>
+    ) : null}
     {config.experience === "waitlist" && <div className="field-grid">
       <label>Organization<input name="organization" autoComplete="organization" maxLength={120} /></label>
       <label>What are you most interested in?<select name="interest" defaultValue="">
@@ -286,10 +407,21 @@ function CommunityExperience({ config, api, authenticated, onRequestSignIn, onNo
 }
 
 export function ParticipateApp(props: ParticipateAppProps) {
-  const eyebrow = useMemo(() => props.config.experience === "community" ? "Participate together" : "Participate", [props.config.experience]);
+  if (props.config.presentation === "inline") {
+    return <main className="participate-shell participate-shell--inline">
+      <div className="inline-enrollment-content">
+        <p className="eyebrow">{props.config.eyebrow}</p>
+        <h2>{props.config.heading}</h2>
+        <p className="description">{props.config.description}</p>
+      </div>
+      <div className="inline-enrollment-area">
+        <ParticipationForm {...props} />
+      </div>
+    </main>;
+  }
   return <main className="participate-shell">
     <header className="intro">
-      <p className="eyebrow">{eyebrow}</p>
+      <p className="eyebrow">{props.config.eyebrow}</p>
       <h1>{props.config.heading}</h1>
       <p className="description">{props.config.description}</p>
     </header>

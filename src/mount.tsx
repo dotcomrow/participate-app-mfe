@@ -1,12 +1,13 @@
 import { createRoot, type Root } from "react-dom/client";
 import type { ParticipateApi } from "./api";
 import type { ParticipateConfig } from "./config";
-import { ParticipateApp } from "./participate-app";
+import { ParticipateApp, type ParticipationNotifications } from "./participate-app";
 import styles from "./participate.css";
 
 export type MountOptions = {
   config: ParticipateConfig;
   api: ParticipateApi;
+  notifications: ParticipationNotifications | null;
   authenticated: boolean;
   onRequestSignIn(): Promise<void>;
   onNotify(message: string): void;
