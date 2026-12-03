@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/dotcomrow/cloudflare-shell-template-app/shell-contract-v0.9.0/packages/shell-contract/schemas/module-manifest.schema.json",
+  "$schema": "https://raw.githubusercontent.com/dotcomrow/cloudflare-shell-template-app/shell-contract-v0.10.0/packages/shell-contract/schemas/module-manifest.schema.json",
   "kind": "suncoast.module",
   "manifestVersion": "1.0",
   "contract": {
