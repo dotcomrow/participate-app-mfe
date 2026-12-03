@@ -5,7 +5,22 @@ import { parseParticipateConfig } from "../src/config";
 test("defaults to the waitlist experience", () => {
   const config = parseParticipateConfig({});
   assert.equal(config.experience, "waitlist");
+  assert.equal(config.presentation, "page");
   assert.equal(config.heading, "Join the waitlist");
+});
+
+test("accepts Directus-managed inline enrollment labels", () => {
+  const config = parseParticipateConfig({
+    experience: "waitlist",
+    presentation: "inline",
+    eyebrow: "Stay in the loop",
+    emailLabel: "Work email",
+    emailPlaceholder: "you@example.com",
+  });
+  assert.equal(config.presentation, "inline");
+  assert.equal(config.eyebrow, "Stay in the loop");
+  assert.equal(config.emailLabel, "Work email");
+  assert.equal(config.emailPlaceholder, "you@example.com");
 });
 
 test("accepts Directus content without accepting arbitrary properties", () => {

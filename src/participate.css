@@ -34,6 +34,87 @@ textarea {
   background: transparent;
 }
 
+.participate-shell--inline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 0.9fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5rem);
+  padding: clamp(2rem, 4vw, 3rem);
+  border: 1px solid var(--participate-border);
+  border-radius: 0.9rem;
+  background: var(--participate-elevated);
+}
+
+.inline-enrollment-content,
+.inline-enrollment-area,
+.inline-enrollment-form {
+  min-width: 0;
+  background: transparent;
+}
+
+.inline-enrollment-content h2 {
+  margin: 0;
+  color: var(--participate-text);
+  font-size: clamp(1.8rem, 3.5vw, 2.7rem);
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+
+.inline-enrollment-content .eyebrow {
+  margin-bottom: 0.7rem;
+  font-size: 0.72rem;
+}
+
+.inline-enrollment-content .description {
+  max-width: 560px;
+  margin-top: 0.9rem;
+  font-size: 1rem;
+  line-height: 1.65;
+  opacity: 0.8;
+}
+
+.inline-enrollment-form {
+  gap: 0.75rem;
+}
+
+.inline-enrollment-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+}
+
+.inline-enrollment-row input {
+  min-width: 0;
+  min-height: 46px;
+  margin: 0;
+}
+
+.inline-enrollment-row button {
+  min-height: 46px;
+}
+
+.inline-enrollment-privacy {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--participate-muted);
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .intro {
   max-width: 900px;
 }
@@ -240,6 +321,18 @@ button.compact {
 .empty p {
   color: var(--participate-muted);
   line-height: 1.6;
+}
+
+.enrollment-state strong {
+  color: var(--participate-text);
+}
+
+.enrollment-state--pending {
+  border-left: 4px solid var(--participate-accent);
+}
+
+.registration-note {
+  font-size: 0.875rem;
 }
 
 .success-mark,
@@ -454,6 +547,22 @@ button.compact {
 
   .topic-card dl {
     text-align: left;
+  }
+}
+
+@media (max-width: 800px) {
+  .participate-shell--inline {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .inline-enrollment-row {
+    grid-template-columns: 1fr;
+  }
+
+  .inline-enrollment-row button {
+    width: 100%;
   }
 }
 

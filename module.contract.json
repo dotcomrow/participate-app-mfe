@@ -4,7 +4,7 @@
   "manifestVersion": "1.0",
   "contract": {
     "name": "@dotcomrow/shell-contract",
-    "supported": { "minimum": "1.7.0", "maximumExclusive": "2.0.0" }
+    "supported": { "minimum": "1.8.0", "maximumExclusive": "2.0.0" }
   },
   "identity": {
     "moduleKey": "mfe-participate",
@@ -25,6 +25,7 @@
     { "name": "navigation", "level": "required", "reason": "Participates in shell navigation without owning page routes." },
     { "name": "device", "level": "optional", "reason": "Adapts the experience to the current PWA device and color scheme." },
     { "name": "toasts", "level": "optional", "reason": "Presents submission feedback through the shell-owned toast host." },
+    { "name": "notifications", "level": "optional", "reason": "Coordinates browser-linked email verification and reversible waitlist/update enrollment through the shell-owned notification runtime." },
     {
       "name": "graphql",
       "level": "required",

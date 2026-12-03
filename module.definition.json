@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.7.0",
+  "contract_version": "1.8.0",
   "module_key": "mfe-participate",
   "provider": "mfe",
   "component_type": "mfe.participate",
@@ -38,8 +38,17 @@
           "enum": ["waitlist", "subscribe", "feedback", "contact", "community"],
           "default": "waitlist"
         },
+        "presentation": {
+          "type": "string",
+          "title": "Presentation",
+          "enum": ["page", "inline"],
+          "default": "page"
+        },
+        "eyebrow": { "type": "string", "title": "Eyebrow", "maxLength": 80 },
         "heading": { "type": "string", "title": "Heading", "maxLength": 120 },
         "description": { "type": "string", "title": "Description", "maxLength": 600 },
+        "emailLabel": { "type": "string", "title": "Email label", "maxLength": 80 },
+        "emailPlaceholder": { "type": "string", "title": "Email placeholder", "maxLength": 120 },
         "submitLabel": { "type": "string", "title": "Submit button label", "maxLength": 60 },
         "successHeading": { "type": "string", "title": "Success heading", "maxLength": 120 },
         "successMessage": { "type": "string", "title": "Success message", "maxLength": 600 },
@@ -57,7 +66,7 @@
     "commands_in": []
   },
   "compatibility": {
-    "min_host_contract_version": "1.7.0",
+    "min_host_contract_version": "1.8.0",
     "max_host_contract_version_exclusive": "2.0.0",
     "contract_package": "@dotcomrow/shell-contract"
   }

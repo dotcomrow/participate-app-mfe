@@ -2,11 +2,17 @@ import type { JsonObject, JsonValue } from "@dotcomrow/shell-contract";
 
 export const experienceKinds = ["waitlist", "subscribe", "feedback", "contact", "community"] as const;
 export type ExperienceKind = (typeof experienceKinds)[number];
+export const presentationKinds = ["page", "inline"] as const;
+export type PresentationKind = (typeof presentationKinds)[number];
 
 export type ParticipateConfig = {
   experience: ExperienceKind;
+  presentation: PresentationKind;
+  eyebrow: string;
   heading: string;
   description: string;
+  emailLabel: string;
+  emailPlaceholder: string;
   submitLabel: string;
   successHeading: string;
   successMessage: string;
@@ -14,7 +20,9 @@ export type ParticipateConfig = {
   feedbackCategories: string[];
 };
 
-const defaults: Record<ExperienceKind, Omit<ParticipateConfig, "experience" | "feedbackCategories">> = {
+const defaults: Record<ExperienceKind, Pick<ParticipateConfig,
+  "heading" | "description" | "submitLabel" | "successHeading" | "successMessage" | "privacyNotice"
+>> = {
   waitlist: {
     heading: "Join the waitlist",
     description: "Tell us where to send updates as new Suncoast services become available.",
@@ -66,6 +74,9 @@ export function parseParticipateConfig(props: JsonObject): ParticipateConfig {
     ? props.experience as ExperienceKind
     : "waitlist";
   const fallback = defaults[experience];
+  const presentation = typeof props.presentation === "string" && presentationKinds.includes(props.presentation as PresentationKind)
+    ? props.presentation as PresentationKind
+    : "page";
   const rawCategories = Array.isArray(props.feedbackCategories) ? props.feedbackCategories : [];
   const feedbackCategories = rawCategories
     .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
@@ -73,8 +84,12 @@ export function parseParticipateConfig(props: JsonObject): ParticipateConfig {
     .map((value) => value.trim().slice(0, 60));
   return {
     experience,
+    presentation,
+    eyebrow: text(props.eyebrow, experience === "community" ? "Participate together" : "Participate", 80),
     heading: text(props.heading, fallback.heading, 120),
     description: text(props.description, fallback.description, 600),
+    emailLabel: text(props.emailLabel, "Email address", 80),
+    emailPlaceholder: text(props.emailPlaceholder, "Your email address", 120),
     submitLabel: text(props.submitLabel, fallback.submitLabel, 60),
     successHeading: text(props.successHeading, fallback.successHeading, 120),
     successMessage: text(props.successMessage, fallback.successMessage, 600),

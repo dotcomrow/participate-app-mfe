@@ -8,7 +8,7 @@ const runtime = [await readFile("src/index.ts", "utf8"), await readFile("src/api
 assertValidModuleManifest(manifest);
 if (manifest.identity.moduleKey !== definition.module_key || manifest.identity.moduleKey !== seed.module_key) throw new Error("Module identity must match contract, definition, and Directus seed.");
 if (manifest.metadata.ownsPages !== false) throw new Error("The reusable module must never claim ownership of Directus pages.");
-if (manifest.contract.supported.minimum !== "1.7.0") throw new Error("The module must require shell contract 1.7.0.");
+if (manifest.contract.supported.minimum !== "1.8.0") throw new Error("The module must require shell contract 1.8.0.");
 const graphql = manifest.capabilities.find((capability) => capability.name === "graphql");
 if (graphql?.level !== "required" || !graphql.configuration?.targets?.includes("platform-graphql")) throw new Error("The module must use shell-owned platform GraphQL.");
 if (manifest.capabilities.some((capability) => capability.name === "http")) throw new Error("The module must not own a browser HTTP client.");

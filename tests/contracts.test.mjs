@@ -10,7 +10,11 @@ test("contract, definition, and Directus seed share one reusable module identity
   assert.equal(definition.module_key, manifest.identity.moduleKey);
   assert.equal(seed.module_key, manifest.identity.moduleKey);
   assert.equal(manifest.metadata.ownsPages, false);
+  assert.equal(manifest.contract.supported.minimum, "1.8.0");
+  assert.ok(manifest.capabilities.some((capability) => capability.name === "notifications"));
   assert.deepEqual(definition.io.props_schema.properties.experience.enum, ["waitlist", "subscribe", "feedback", "contact", "community"]);
+  assert.deepEqual(definition.io.props_schema.properties.presentation.enum, ["page", "inline"]);
+  assert.equal(definition.contract_version, "1.8.0");
 });
 
 test("the browser uses shell-owned identity and GraphQL only", async () => {
