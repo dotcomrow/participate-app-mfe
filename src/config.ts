@@ -5,6 +5,15 @@ export type ExperienceKind = (typeof experienceKinds)[number];
 export const presentationKinds = ["page", "inline"] as const;
 export type PresentationKind = (typeof presentationKinds)[number];
 
+export type InitialEnrollment = {
+  available: boolean;
+  permission: NotificationPermission | "unsupported";
+  email?: string;
+  emailValidationId?: string;
+  emailValidationStatus?: "pending" | "validated" | "failed" | "expired";
+  routineNotificationsEnabled?: boolean;
+};
+
 export type ParticipateConfig = {
   experience: ExperienceKind;
   presentation: PresentationKind;
@@ -18,6 +27,7 @@ export type ParticipateConfig = {
   successMessage: string;
   privacyNotice: string;
   feedbackCategories: string[];
+  initialEnrollment: InitialEnrollment | null;
 };
 
 const defaults: Record<ExperienceKind, Pick<ParticipateConfig,
@@ -69,6 +79,39 @@ function text(value: JsonValue | undefined, fallback: string, maxLength: number)
   return typeof value === "string" && value.trim() ? value.trim().slice(0, maxLength) : fallback;
 }
 
+function optionalString(value: JsonValue | undefined, maximumLength: number): string | undefined {
+  return typeof value === "string" && value.trim()
+    ? value.trim().slice(0, maximumLength)
+    : undefined;
+}
+
+export function parseInitialEnrollment(value: JsonValue | undefined): InitialEnrollment | null {
+  if (!value || Array.isArray(value) || typeof value !== "object") return null;
+  const candidate = value as JsonObject;
+  const permission = candidate.permission;
+  if (
+    typeof candidate.available !== "boolean"
+    || typeof permission !== "string"
+    || !["default", "denied", "granted", "unsupported"].includes(permission)
+  ) return null;
+  const validationStatus = candidate.emailValidationStatus;
+  const email = optionalString(candidate.email, 254);
+  const emailValidationId = optionalString(candidate.emailValidationId, 128);
+  return {
+    available: candidate.available,
+    permission: permission as InitialEnrollment["permission"],
+    ...(email ? { email } : {}),
+    ...(emailValidationId ? { emailValidationId } : {}),
+    ...(typeof validationStatus === "string"
+      && ["pending", "validated", "failed", "expired"].includes(validationStatus)
+      ? { emailValidationStatus: validationStatus as InitialEnrollment["emailValidationStatus"] }
+      : {}),
+    ...(typeof candidate.routineNotificationsEnabled === "boolean"
+      ? { routineNotificationsEnabled: candidate.routineNotificationsEnabled }
+      : {}),
+  };
+}
+
 export function parseParticipateConfig(props: JsonObject): ParticipateConfig {
   const experience = typeof props.experience === "string" && experienceKinds.includes(props.experience as ExperienceKind)
     ? props.experience as ExperienceKind
@@ -95,5 +138,6 @@ export function parseParticipateConfig(props: JsonObject): ParticipateConfig {
     successMessage: text(props.successMessage, fallback.successMessage, 600),
     privacyNotice: text(props.privacyNotice, fallback.privacyNotice, 600),
     feedbackCategories: feedbackCategories.length > 0 ? feedbackCategories : ["Suggestion", "Problem", "Question", "Other"],
+    initialEnrollment: parseInitialEnrollment(props.initialEnrollment),
   };
 }

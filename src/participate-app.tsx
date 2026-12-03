@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { JsonObject } from "@dotcomrow/shell-contract";
 import type { ParticipateApi, CommunityCategory, CommunityTopic, CommunityTopicDetail } from "./api";
-import type { ParticipateConfig } from "./config";
+import type { InitialEnrollment, ParticipateConfig } from "./config";
 
 export type ParticipateAppProps = {
   config: ParticipateConfig;
@@ -12,14 +12,7 @@ export type ParticipateAppProps = {
   onNotify(message: string): void;
 };
 
-export type ParticipationNotificationContext = {
-  available: boolean;
-  permission: NotificationPermission | "unsupported";
-  email?: string;
-  emailValidationId?: string;
-  emailValidationStatus?: "pending" | "validated" | "failed" | "expired";
-  routineNotificationsEnabled?: boolean;
-};
+export type ParticipationNotificationContext = InitialEnrollment;
 
 export type ParticipationNotifications = {
   getContext(): Promise<ParticipationNotificationContext>;
@@ -50,7 +43,9 @@ function standardIdentityFields(defaultEmail = "") {
 function ParticipationForm({ config, api, notifications, onNotify }: Pick<ParticipateAppProps, "config" | "api" | "notifications" | "onNotify">) {
   const [state, setState] = useState<"ready" | "submitting" | "complete">("ready");
   const [error, setError] = useState("");
-  const [enrollment, setEnrollment] = useState<ParticipationNotificationContext | null>(null);
+  const [enrollment, setEnrollment] = useState<ParticipationNotificationContext | null>(
+    config.initialEnrollment,
+  );
   const enrollmentExperience = config.experience === "waitlist" || config.experience === "subscribe";
 
   useEffect(() => {
