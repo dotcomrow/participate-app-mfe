@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseInitialEnrollment, parseParticipateConfig } from "../src/config";
+import {
+  parseInitialEnrollment,
+  parseParticipateConfig,
+  shouldApplyClientEnrollmentSnapshot,
+} from "../src/config";
 
 test("defaults to the waitlist experience", () => {
   const config = parseParticipateConfig({});
@@ -54,4 +58,17 @@ test("accepts a bounded server-resolved enrollment state", () => {
 test("rejects malformed server enrollment state", () => {
   assert.equal(parseInitialEnrollment({ available: "yes", permission: "granted" }), null);
   assert.equal(parseInitialEnrollment({ available: true, permission: "prompt" }), null);
+});
+
+test("keeps server enrollment authoritative until the client refresh settles", () => {
+  const initialEnrollment = parseInitialEnrollment({
+    available: true,
+    permission: "granted",
+    email: "person@example.com",
+    emailValidationStatus: "validated",
+    routineNotificationsEnabled: true,
+  });
+  assert.equal(shouldApplyClientEnrollmentSnapshot(initialEnrollment, false), false);
+  assert.equal(shouldApplyClientEnrollmentSnapshot(initialEnrollment, true), true);
+  assert.equal(shouldApplyClientEnrollmentSnapshot(null, false), true);
 });
