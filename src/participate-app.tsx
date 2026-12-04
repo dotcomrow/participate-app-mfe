@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { JsonObject } from "@dotcomrow/shell-contract";
 import type { ParticipateApi, CommunityCategory, CommunityTopic, CommunityTopicDetail } from "./api";
-import type { InitialEnrollment, ParticipateConfig } from "./config";
+import { shouldApplyClientEnrollmentSnapshot, type InitialEnrollment, type ParticipateConfig } from "./config";
 
 export type ParticipateAppProps = {
   config: ParticipateConfig;
@@ -51,10 +51,20 @@ function ParticipationForm({ config, api, notifications, onNotify }: Pick<Partic
   useEffect(() => {
     if (!enrollmentExperience || !notifications) return;
     let current = true;
+    let refreshSettled = false;
     void notifications.refresh()
-      .then((value) => current && setEnrollment(value))
-      .catch(() => undefined);
-    const unsubscribe = notifications.subscribe((value) => current && setEnrollment(value));
+      .then((value) => {
+        refreshSettled = true;
+        if (current) setEnrollment(value);
+      })
+      .catch(() => {
+        refreshSettled = true;
+      });
+    const unsubscribe = notifications.subscribe((value) => {
+      if (current && shouldApplyClientEnrollmentSnapshot(config.initialEnrollment, refreshSettled)) {
+        setEnrollment(value);
+      }
+    });
     return () => {
       current = false;
       unsubscribe();

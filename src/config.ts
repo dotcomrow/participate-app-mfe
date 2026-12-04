@@ -112,6 +112,13 @@ export function parseInitialEnrollment(value: JsonValue | undefined): InitialEnr
   };
 }
 
+export function shouldApplyClientEnrollmentSnapshot(
+  initialEnrollment: InitialEnrollment | null,
+  refreshSettled: boolean,
+): boolean {
+  return initialEnrollment === null || refreshSettled;
+}
+
 export function parseParticipateConfig(props: JsonObject): ParticipateConfig {
   const experience = typeof props.experience === "string" && experienceKinds.includes(props.experience as ExperienceKind)
     ? props.experience as ExperienceKind
