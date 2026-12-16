@@ -393,7 +393,7 @@ function CommunityExperience({ config, api, authenticated, onRequestSignIn, onNo
     <div className="community-toolbar">
       <label>Browse by category<select value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)}>
         <option value="">All discussions</option>
-        {categories.map((category) => <option key={category.id} value={category.id}>{category.name} ({category.topicCount})</option>)}
+        {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
       </select></label>
       <button type="button" onClick={() => { setComposing(true); setError(""); }}>{config.submitLabel}</button>
     </div>

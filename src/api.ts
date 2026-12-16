@@ -2,7 +2,7 @@ import type { JsonObject, ShellRuntimeV1 } from "@dotcomrow/shell-contract";
 import type { ExperienceKind } from "./config";
 
 export type SubmissionResult = { submissionId: string; status: "accepted" };
-export type CommunityCategory = { id: string; name: string; description: string | null; topicCount: number };
+export type CommunityCategory = { id: string; name: string; description: string | null; topicCount: number | null };
 export type CommunityTopic = { id: string; title: string; excerpt: string; categoryId: string; replyCount: number; updatedAt: string };
 export type CommunityPost = { id: string; authorName: string; bodyHtml: string; createdAt: string; updatedAt: string | null };
 export type CommunityTopicDetail = CommunityTopic & { posts: CommunityPost[] };
