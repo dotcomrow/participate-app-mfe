@@ -273,16 +273,45 @@ function CommunityExperience({ config, api, authenticated, onRequestSignIn, onNo
     let current = true;
     setLoading(true);
     setError("");
-    Promise.all([api.listCommunityCategories(), api.listCommunityTopics(selectedCategory || undefined)])
-      .then(([categoryResult, topicResult]) => {
+    const query = new URLSearchParams(window.location.search);
+    const requestedTopic = query.get("topic");
+    const linkedTopic = requestedTopic && /^[1-9][0-9]{0,11}$/.test(requestedTopic) ? requestedTopic : null;
+    const linkRequest = linkedTopic ? api.getCommunityTopic(linkedTopic).catch((cause: unknown) => {
+      if (current) setError(cause instanceof Error ? cause.message : "The discussion could not be opened.");
+      return null;
+    }) : Promise.resolve(null);
+    Promise.all([api.listCommunityCategories(), api.listCommunityTopics(selectedCategory || undefined), linkRequest])
+      .then(([categoryResult, topicResult, linkedResult]) => {
         if (!current) return;
         setCategories(categoryResult.categories);
         setTopics(topicResult.topics);
+        if (linkedResult) setSelectedTopic(linkedResult.topic);
       })
       .catch((cause: unknown) => current && setError(cause instanceof Error ? cause.message : "Community is unavailable."))
       .finally(() => current && setLoading(false));
     return () => { current = false; };
   }, [api, authenticated, selectedCategory, refreshToken]);
+
+  const activeTopicId = selectedTopic?.id;
+  useEffect(() => {
+    if (!activeTopicId) return;
+    const query = new URLSearchParams(window.location.search);
+    const post = query.get("post");
+    if (query.get("topic") === activeTopicId && post && /^[1-9][0-9]{0,11}$/.test(post)) {
+      document.getElementById(`community-post-${post}`)?.scrollIntoView({ block: "center" });
+    }
+  }, [activeTopicId]);
+
+  function backToDiscussions() {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("topic")) {
+      url.searchParams.delete("topic");
+      url.searchParams.delete("post");
+      window.history.replaceState(window.history.state, "", url.href);
+    }
+    setSelectedTopic(null);
+    setError("");
+  }
 
   async function openTopic(topicId: string) {
     setLoading(true);
@@ -373,11 +402,11 @@ function CommunityExperience({ config, api, authenticated, onRequestSignIn, onNo
     return <section className="community topic-detail" aria-busy={loading || submitting}>
       <div className="community-heading">
         <div><p className="section-label">Discussion</p><h2>{selectedTopic.title}</h2></div>
-        <button className="secondary compact" type="button" onClick={() => { setSelectedTopic(null); setError(""); }}>Back to discussions</button>
+        <button className="secondary compact" type="button" onClick={backToDiscussions}>Back to discussions</button>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="post-list">
-        {selectedTopic.posts.map((post, index) => <article className="community-post" key={post.id}>
+        {selectedTopic.posts.map((post, index) => <article className="community-post" id={`community-post-${post.id}`} key={post.id}>
           <header><strong>{post.authorName}</strong><span>{index === 0 ? "Started" : "Replied"} {formattedDate(post.createdAt)}</span></header>
           <div className="post-body" dangerouslySetInnerHTML={{ __html: post.bodyHtml }} />
         </article>)}
