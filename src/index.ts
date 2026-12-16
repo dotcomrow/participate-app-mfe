@@ -71,7 +71,8 @@ export function createContractModuleDefinition(): ModuleDefinitionV1 {
         notifications,
         authenticated: hasCapability(runtime, "auth") && runtime.services.auth.getSnapshot().status === "authenticated",
         async onRequestSignIn() {
-          const result = await runtime.services.auth.requestSignIn({ prompt: "login" });
+          const { pathname, search, hash } = window.location;
+          const result = await runtime.services.auth.requestSignIn({ prompt: "login", returnTo: pathname + search + hash });
           if (!result.ok) throw new Error(result.error.message);
         },
         onNotify(message) {
