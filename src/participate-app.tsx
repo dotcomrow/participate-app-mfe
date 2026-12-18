@@ -1,3 +1,4 @@
+import { CommunityPostBody } from "./community-post-body";
 import { useEffect, useState, type FormEvent } from "react";
 import type { JsonObject } from "@dotcomrow/shell-contract";
 import type { ParticipateApi, CommunityCategory, CommunityTopic, CommunityTopicDetail } from "./api";
@@ -408,7 +409,7 @@ function CommunityExperience({ config, api, authenticated, onRequestSignIn, onNo
       <div className="post-list">
         {selectedTopic.posts.map((post, index) => <article className="community-post" id={`community-post-${post.id}`} key={post.id}>
           <header><strong>{post.authorName}</strong><span>{index === 0 ? "Started" : "Replied"} {formattedDate(post.createdAt)}</span></header>
-          <div className="post-body" dangerouslySetInnerHTML={{ __html: post.bodyHtml }} />
+          <CommunityPostBody html={post.bodyHtml} />
         </article>)}
       </div>
       <form className="reply-form" onSubmit={createReply}>
