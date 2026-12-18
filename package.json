@@ -7,13 +7,14 @@
   "type": "module",
   "dependencies": {
     "@dotcomrow/shell-contract": "0.10.0",
+    "htmlparser2": "^10.1.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "scripts": {
     "clean": "rm -rf dist",
     "typecheck": "tsc --noEmit",
-    "test": "esbuild tests/config.test.ts --bundle --platform=node --format=esm --outfile=/tmp/participate-config.test.mjs && node --test tests/*.test.mjs /tmp/participate-config.test.mjs",
+    "test": "esbuild tests/config.test.ts --bundle --platform=node --format=esm --outfile=/tmp/participate-config.test.mjs && esbuild tests/community-post-body.test.tsx --bundle --platform=node --format=cjs --outfile=/tmp/participate-community-post-body.test.cjs && node --test tests/*.test.mjs /tmp/participate-config.test.mjs /tmp/participate-community-post-body.test.cjs",
     "validate:contract": "node scripts/validate-contract.mjs",
     "build:bundle": "node scripts/build.mjs",
     "build:definition": "node scripts/build-definition.mjs",

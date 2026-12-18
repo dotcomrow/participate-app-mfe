@@ -20,9 +20,13 @@ jobs:
           cache: npm
           registry-url: https://npm.pkg.github.com
           scope: "@dotcomrow"
+
       - run: npm ci
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
+      - name: Check Trusted Types compatibility
+        uses: dotcomrow/.github/.github/actions/trusted-types@2b68b36cba7e250163321f76f4bc6f1e9c53b11c
+
       - run: npm run build
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
         with:
