@@ -65,7 +65,7 @@ async function requestGoogleServiceAccountIdToken(serviceAccountEmail, serviceAc
 
 async function postWithRetry(url, body, headers, retries = 4) {
   for (let attempt = 1; ; attempt += 1) {
-    const response = await fetch(url, { method: "POST", headers, body });
+    const response = await fetch(url, { method: "POST", redirect: "error", headers, body });
     const responseBody = await response.text();
     if (response.ok) {
       if (!responseBody) return {};
@@ -79,11 +79,19 @@ async function postWithRetry(url, body, headers, retries = 4) {
   }
 }
 
+function resolveRegistryServiceBaseUrl() {
+  const productionOrigin = "https://cloudflare-mfe-module-registry-service.suncoast.systems";
+  for (const name of ["MODULE_REGISTRY_SERVICE_URL", "MODULE_REGISTRY_SERVICE_URL_PREVIEW", "MODULE_REGISTRY_SERVICE_URL_PROD"]) {
+    const configured = asString(process.env[name]).replace(/\/+$/g, "");
+    if (configured && configured !== productionOrigin) {
+      throw new Error(`${name} must use the production MFE registry origin`);
+    }
+  }
+  return productionOrigin;
+}
+
 async function main() {
-  const registryServiceBaseUrl = ensureRequired(
-    process.env.MODULE_REGISTRY_SERVICE_URL_PROD || process.env.MODULE_REGISTRY_SERVICE_URL,
-    "MODULE_REGISTRY_SERVICE_URL_PROD (or MODULE_REGISTRY_SERVICE_URL)",
-  );
+  const registryServiceBaseUrl = resolveRegistryServiceBaseUrl();
   const serviceAccountEmail = ensureRequired(
     process.env.MODULE_REGISTRY_SERVICE_GOOGLE_SERVICE_ACCOUNT_EMAIL,
     "MODULE_REGISTRY_SERVICE_GOOGLE_SERVICE_ACCOUNT_EMAIL",
