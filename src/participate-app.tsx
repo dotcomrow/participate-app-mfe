@@ -42,12 +42,15 @@ function standardIdentityFields(defaultEmail = "") {
 }
 
 function ParticipationForm({ config, api, notifications, onNotify }: Pick<ParticipateAppProps, "config" | "api" | "notifications" | "onNotify">) {
+  const enrollmentExperience = config.experience === "waitlist" || config.experience === "subscribe";
   const [state, setState] = useState<"ready" | "submitting" | "complete">("ready");
   const [error, setError] = useState("");
   const [enrollment, setEnrollment] = useState<ParticipationNotificationContext | null>(
     config.initialEnrollment,
   );
-  const enrollmentExperience = config.experience === "waitlist" || config.experience === "subscribe";
+  const [checkingEnrollment, setCheckingEnrollment] = useState(
+    enrollmentExperience && notifications !== null && !config.initialEnrollment?.email,
+  );
 
   useEffect(() => {
     if (!enrollmentExperience || !notifications) return;
@@ -60,6 +63,9 @@ function ParticipationForm({ config, api, notifications, onNotify }: Pick<Partic
       })
       .catch(() => {
         refreshSettled = true;
+      })
+      .finally(() => {
+        if (current) setCheckingEnrollment(false);
       });
     const unsubscribe = notifications.subscribe((value) => {
       if (current && shouldApplyClientEnrollmentSnapshot(config.initialEnrollment, refreshSettled)) {
@@ -142,6 +148,10 @@ function ParticipationForm({ config, api, notifications, onNotify }: Pick<Partic
   const validationStatus = enrollment?.emailValidationStatus;
   const registrationActive = validationStatus === "validated" && enrollment?.routineNotificationsEnabled === true;
   const validationPending = validationStatus === "pending";
+
+  if (checkingEnrollment && enrollmentExperience && notifications) {
+    return <p className="registration-note" role="status">Checking your subscription…</p>;
+  }
 
   if (enrollmentExperience && registrationActive) {
     return <section className="success enrollment-state" role="status">

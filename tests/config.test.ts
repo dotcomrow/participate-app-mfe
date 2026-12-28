@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import {
   parseInitialEnrollment,
   parseParticipateConfig,
   shouldApplyClientEnrollmentSnapshot,
 } from "../src/config";
+import { ParticipateApp, type ParticipateAppProps } from "../src/participate-app";
 
 test("defaults to the waitlist experience", () => {
   const config = parseParticipateConfig({});
@@ -71,4 +74,46 @@ test("keeps server enrollment authoritative until the client refresh settles", (
   assert.equal(shouldApplyClientEnrollmentSnapshot(initialEnrollment, false), false);
   assert.equal(shouldApplyClientEnrollmentSnapshot(initialEnrollment, true), true);
   assert.equal(shouldApplyClientEnrollmentSnapshot(null, false), true);
+});
+
+test("shared subscription markup waits for live enrollment before showing the form", () => {
+  const notCalled = async () => assert.fail("static markup must not make a network request");
+  const props: ParticipateAppProps = {
+    config: parseParticipateConfig({ experience: "subscribe", presentation: "inline" }),
+    api: {
+      submit: notCalled,
+      listCommunityCategories: notCalled,
+      listCommunityTopics: notCalled,
+      getCommunityTopic: notCalled,
+      createCommunityTopic: notCalled,
+      replyToCommunityTopic: notCalled,
+    },
+    notifications: {
+      getContext: notCalled,
+      refresh: notCalled,
+      enroll: notCalled,
+      setRoutineNotificationsEnabled: notCalled,
+      subscribe: () => assert.fail("static markup must not subscribe"),
+    },
+    authenticated: false,
+    onRequestSignIn: notCalled,
+    onNotify: () => undefined,
+  };
+
+  const pending = renderToStaticMarkup(createElement(ParticipateApp, props));
+  assert.match(pending, /Checking your subscription/);
+  assert.doesNotMatch(pending, /<form|You're registered/);
+
+  const registered = renderToStaticMarkup(createElement(ParticipateApp, {
+    ...props,
+    config: parseParticipateConfig({
+      experience: "subscribe", presentation: "inline",
+      initialEnrollment: {
+        available: true, permission: "granted", email: "person@example.com",
+        emailValidationStatus: "validated", routineNotificationsEnabled: true,
+      },
+    }),
+  }));
+  assert.match(registered, /registered/);
+  assert.doesNotMatch(registered, /Checking your subscription|<form/);
 });
